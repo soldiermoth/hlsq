@@ -1,5 +1,5 @@
 module github.com/soldiermoth/hlsq
 
-go 1.14
+go 1.26.0
 
-require golang.org/x/text v0.3.4
+require golang.org/x/text v0.44.0

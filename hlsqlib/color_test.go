@@ -12,7 +12,7 @@ func BenchmarkColor_S(b *testing.B) {
 		result string
 		red    = hlsqlib.NewColorizer(hlsqlib.Red)
 	)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		result = red.S(in)
 	}
 	if result == "" {
@@ -26,7 +26,7 @@ func BenchmarkColor_B(b *testing.B) {
 		result []byte
 		red    = hlsqlib.NewColorizer(hlsqlib.Red)
 	)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		result = red.B(in)
 	}
 	if len(result) == 0 {

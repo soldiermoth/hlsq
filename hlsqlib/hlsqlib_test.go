@@ -2,7 +2,6 @@ package hlsqlib
 
 import (
 	"fmt"
-	"log"
 	"reflect"
 	"strings"
 	"testing"
@@ -79,12 +78,12 @@ v5/prog_index.m3u8
 		},
 	} {
 		if !scan.Scan() {
-			log.Fatalf("Expected token @ row #%d", i+1)
+			t.Fatalf("Expected token @ row #%d", i+1)
 		}
 		assertEqualTag(t, r, scan.Tag())
 	}
 	if scan.Scan() {
-		log.Fatalf("There should be no tokens left instead got %q", scan.Tag().Name)
+		t.Fatalf("There should be no tokens left instead got %q", scan.Tag().Name)
 	}
 }
 
@@ -98,11 +97,7 @@ func assertEqualTag(t *testing.T, e, f Tag) {
 	}
 	if !reflect.DeepEqual(e.Attrs, f.Attrs) {
 		msg := fmt.Sprintf("Got different attributes on tag %q", e.Name)
-		attrCount := len(e.Attrs)
-		if len(f.Attrs) > attrCount {
-			attrCount = len(f.Attrs)
-		}
-		for i := 0; i < attrCount; i++ {
+		for i := range max(len(e.Attrs), len(f.Attrs)) {
 			var eA, fA Attr
 			if i < len(e.Attrs) {
 				eA = e.Attrs[i]
@@ -114,10 +109,10 @@ func assertEqualTag(t *testing.T, e, f Tag) {
 				msg += fmt.Sprintf("\n\texpected %#v got %#v @ position %d", eA, fA, i)
 			}
 		}
-		log.Fatal(msg)
+		t.Fatal(msg)
 	}
 	if !reflect.DeepEqual(e.Trailing, f.Trailing) {
-		log.Fatalf("Got different trailing lines on tag %q expected %#v got %#v", e.Name, e.Trailing, f.Trailing)
+		t.Fatalf("Got different trailing lines on tag %q expected %#v got %#v", e.Name, e.Trailing, f.Trailing)
 	}
-	log.Fatalf(":shrug: \nExpected:\t%#v\nGot:\t\t%#v", e, f)
+	t.Fatalf(":shrug: \nExpected:\t%#v\nGot:\t\t%#v", e, f)
 }
