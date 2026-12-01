@@ -94,8 +94,7 @@ func main() {
 			"#EXT-X-PROGRAM-DATE-TIME",
 			"#EXT-X-KEY",
 		}
-		for scanner.Scan() {
-			line := scanner.Tag()
+		for line := range scanner.Tags() {
 			if line.Name == "#EXT-X-TARGETDURATION" {
 				d, _ := strconv.Atoi(line.Attrs[0].Key)
 				updatePeriod = time.Duration(d) * time.Second
@@ -105,12 +104,11 @@ func main() {
 			}
 			hlsqlib.Serialize(os.Stdout, line, opts...)
 		}
+		closeInput(r)
 		for range time.Tick(updatePeriod) {
 			r = getManifest(*url)
-			scanner = hlsqlib.NewScanner(r)
 			updated := false
-			for scanner.Scan() {
-				line := scanner.Tag()
+			for line := range hlsqlib.NewScanner(r).Tags() {
 				if slices.Contains(ignoredTagsOnUpdate, line.Name) {
 					continue
 				}
@@ -124,13 +122,13 @@ func main() {
 				hlsqlib.Serialize(os.Stdout, line, opts...)
 				updated = true
 			}
+			closeInput(r)
 			if !updated {
 				fmt.Println("manifest did not change this period")
 			}
 		}
 	} else {
-		for scanner.Scan() {
-			line := scanner.Tag()
+		for line := range scanner.Tags() {
 			hlsqlib.Serialize(os.Stdout, line, opts...)
 		}
 	}
@@ -163,4 +161,13 @@ func getManifest(url string) io.ReadCloser {
 		log.Fatalf("could not fetch manifest: %s", resp.Status)
 	}
 	return resp.Body
+}
+
+// closeInput closes r once it has been read (an HTTP response body or a
+// file), leaving stdin open, so each poll in watch mode releases its
+// connection.
+func closeInput(r io.Reader) {
+	if c, ok := r.(io.Closer); ok && r != os.Stdin {
+		c.Close()
+	}
 }

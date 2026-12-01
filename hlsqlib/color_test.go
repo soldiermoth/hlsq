@@ -6,6 +6,27 @@ import (
 	"github.com/soldiermoth/hlsq/hlsqlib"
 )
 
+func TestParseColor(t *testing.T) {
+	for in, want := range map[string]hlsqlib.Color{
+		"red":        hlsqlib.Red,
+		"Light-Blue": hlsqlib.LightBlue,
+		"WHITE":      hlsqlib.White,
+	} {
+		t.Run(in, func(t *testing.T) {
+			got, err := hlsqlib.ParseColor(in)
+			if err != nil {
+				t.Fatalf("unexpected error %v", err)
+			}
+			if got != want {
+				t.Errorf("expected %d got %d", want, got)
+			}
+		})
+	}
+	if _, err := hlsqlib.ParseColor("chartreuse"); err == nil {
+		t.Error("expected an error for an unknown color")
+	}
+}
+
 func BenchmarkColor_S(b *testing.B) {
 	var (
 		in     = "hello world"

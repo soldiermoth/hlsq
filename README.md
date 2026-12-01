@@ -40,7 +40,7 @@ $ brew install soldiermoth/tap/hlsq
 ### From Source
 Assuming a recent installation of Go is installed: [https://golang.org/doc/install](https://golang.org/doc/install)
 ```
-$ go get github.com/soldiermoth/hlsq
+$ go install github.com/soldiermoth/hlsq@latest
 ```
 
 ## Demuxed Special Colors

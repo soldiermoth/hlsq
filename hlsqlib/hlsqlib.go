@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"iter"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -108,6 +110,19 @@ func (s *Scanner) Scan() bool {
 	return false
 }
 
+// Tags returns an iterator over the remaining tags, for use with range:
+//
+//	for tag := range scanner.Tags() { ... }
+func (s *Scanner) Tags() iter.Seq[Tag] {
+	return func(yield func(Tag) bool) {
+		for s.Scan() {
+			if !yield(s.Tag()) {
+				return
+			}
+		}
+	}
+}
+
 // ParseTag reads one line & parses it into the right structure
 func ParseTag(s string) (Tag, error) {
 	parts := strings.SplitN(s, ":", 2)
@@ -175,12 +190,7 @@ func ColorLines(settings ColorSettings, tags ...SpecificTagColors) SerializeOpti
 // AttrMatch is a matcher func that will filter tags that have an attribute that satisfies the function
 func AttrMatch(f func(Attr) bool) SerializeOption {
 	return SerializeOption(func(t *Tag) bool {
-		for _, a := range t.Attrs {
-			if f(a) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(t.Attrs, f)
 	})
 }
 
