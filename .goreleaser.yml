@@ -1,3 +1,5 @@
+version: 2
+
 before:
   hooks:
   - go mod download
@@ -9,28 +11,29 @@ builds:
   - windows
   - darwin
   goarch:
-  - 386
+  - '386'
   - amd64
   - arm
   - arm64
 archives:
-- replacements:
-    darwin: Darwin
-    linux: Linux
-    windows: Windows
-    386: i386
-    amd64: x86_64
+- name_template: >-
+    {{ .ProjectName }}_{{ .Version }}_
+    {{- title .Os }}_
+    {{- if eq .Arch "amd64" }}x86_64
+    {{- else if eq .Arch "386" }}i386
+    {{- else }}{{ .Arch }}{{ end }}
+    {{- if .Arm }}v{{ .Arm }}{{ end }}
 brews:
-- tap:
+- repository:
     owner: soldiermoth
     name: homebrew-tap
-  folder: Formula
-  homepage:  https://github.com/soldiermoth/hlsq
+  directory: Formula
+  homepage: https://github.com/soldiermoth/hlsq
   description: Add some color to your HLS manifests
 checksum:
   name_template: 'checksums.txt'
 snapshot:
-  name_template: "{{ .Tag }}-next"
+  version_template: "{{ .Tag }}-next"
 changelog:
   sort: asc
   filters:

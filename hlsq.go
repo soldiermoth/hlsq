@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"time"
 
@@ -56,7 +57,7 @@ func main() {
 		}
 	} else if len(args) == 1 {
 		if r, err = os.Open(args[0]); err != nil {
-			log.Fatalf("could not open file %q err=%q", args[0], err)
+			log.Fatalf("could not open file %q: %v", args[0], err)
 		}
 	} else if *watch && *url != "" {
 		r = getManifest(*url)
@@ -72,10 +73,10 @@ func main() {
 	if *chomp {
 		opts = append(opts, hlsqlib.Chomp)
 	}
-	if query != nil && *query != "" {
+	if *query != "" {
 		queryFunc, err := hlsqlib.ParseQuery(*query)
 		if err != nil {
-			log.Fatalf("could not parse expression %q %q", *query, err)
+			log.Fatalf("could not parse expression %q: %v", *query, err)
 		}
 		opts = append([]hlsqlib.SerializeOption{hlsqlib.AttrMatch(queryFunc)}, opts...)
 	}
@@ -99,9 +100,8 @@ func main() {
 				d, _ := strconv.Atoi(line.Attrs[0].Key)
 				updatePeriod = time.Duration(d) * time.Second
 			}
-			if line.Name == "#EXTINF" {
-				segment := norm.NFC.Bytes([]byte(string(line.Trailing[0])))
-				seen[string(segment)] = true
+			if line.Name == "#EXTINF" && len(line.Trailing) > 0 {
+				seen[norm.NFC.String(string(line.Trailing[0]))] = true
 			}
 			hlsqlib.Serialize(os.Stdout, line, opts...)
 		}
@@ -111,14 +111,15 @@ func main() {
 			updated := false
 			for scanner.Scan() {
 				line := scanner.Tag()
-				if stringInSlice(line.Name, ignoredTagsOnUpdate) {
+				if slices.Contains(ignoredTagsOnUpdate, line.Name) {
 					continue
 				}
-				segment := norm.NFC.Bytes([]byte(string(line.Trailing[0])))
-				if line.Name == "#EXTINF" && seen[string(segment)] {
-					continue
-				} else if line.Name == "#EXTINF" && !seen[string(segment)] {
-					seen[string(segment)] = true
+				if line.Name == "#EXTINF" && len(line.Trailing) > 0 {
+					segment := norm.NFC.String(string(line.Trailing[0]))
+					if seen[segment] {
+						continue
+					}
+					seen[segment] = true
 				}
 				hlsqlib.Serialize(os.Stdout, line, opts...)
 				updated = true
@@ -155,16 +156,11 @@ func (f flagColor) Set(s string) (err error) {
 func getManifest(url string) io.ReadCloser {
 	resp, err := http.Get(url)
 	if err != nil {
-		log.Fatalf("could not fetch manifest: %v\n", err)
+		log.Fatalf("could not fetch manifest: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		log.Fatalf("could not fetch manifest: %s", resp.Status)
 	}
 	return resp.Body
-}
-
-func stringInSlice(a string, list []string) bool {
-	for _, b := range list {
-		if b == a {
-			return true
-		}
-	}
-	return false
 }

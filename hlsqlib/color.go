@@ -65,7 +65,7 @@ func ParseColor(s string) (Color, error) {
 	if c, ok := colorNames[s]; ok {
 		return c, nil
 	}
-	return Black, fmt.Errorf("No color found for %q", s)
+	return Black, fmt.Errorf("no color found for %q", s)
 }
 
 // Control outputs the color's control code
@@ -90,4 +90,5 @@ func (c Colorizer) B(b []byte) []byte {
 // ColorSettings controls the colors that are used when serializing
 type ColorSettings struct{ Tag, Attr, Raw Color }
 
+// SpecificTagColors returns a tag-specific Colorizer override for a tag name, if any
 type SpecificTagColors func(string) (Colorizer, bool)

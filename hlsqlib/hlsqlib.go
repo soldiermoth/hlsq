@@ -9,22 +9,23 @@ import (
 	"strings"
 )
 
+var (
+	intRe   = regexp.MustCompile(`^\d+$`)
+	floatRe = regexp.MustCompile(`^\d+\.\d+$`)
+)
+
 // ParseAttr take a key & value string to convert to a tuple
 func ParseAttr(k, v string) Attr {
-	var (
-		attr = Attr{Key: k}
-		i    = regexp.MustCompile(`^\d+$`)
-		f    = regexp.MustCompile(`^\d+\.\d+$`)
-	)
+	attr := Attr{Key: k}
 	switch {
 	default:
 		attr.Value = AttrEnum(v)
 	case v == "":
 		return attr
-	case i.MatchString(v):
+	case intRe.MatchString(v):
 		i, _ := strconv.Atoi(v)
 		attr.Value = AttrInt(i)
-	case f.MatchString(v):
+	case floatRe.MatchString(v):
 		f, _ := strconv.ParseFloat(v, 64)
 		attr.Value = AttrFloat(f)
 	case strings.EqualFold(v, "YES") || strings.EqualFold(v, "NO"):
@@ -67,7 +68,7 @@ func (b *runeBuffer) pop() (rune, bool) {
 	return out, true
 }
 
-// Scanner reqds through an M3U8 file & parses it into Tags
+// Scanner reads through an M3U8 file & parses it into Tags
 type Scanner struct {
 	last          bool
 	err           error
@@ -191,20 +192,22 @@ func Serialize(o io.Writer, line Tag, opts ...SerializeOption) {
 			return
 		}
 	}
-	out := line.Name
+	var out strings.Builder
+	out.WriteString(line.Name)
 	if len(line.Attrs) > 0 {
-		out += ":"
+		out.WriteByte(':')
 	}
 	for i, attr := range line.Attrs {
 		if i > 0 {
-			out += ","
+			out.WriteByte(',')
 		}
-		out += attr.Key
+		out.WriteString(attr.Key)
 		if attr.Value != nil {
-			out += "=" + attr.Value.String()
+			out.WriteByte('=')
+			out.WriteString(attr.Value.String())
 		}
 	}
-	fmt.Fprintln(o, out)
+	fmt.Fprintln(o, out.String())
 	for _, raw := range line.Trailing {
 		fmt.Fprintln(o, string(raw))
 	}

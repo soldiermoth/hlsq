@@ -30,11 +30,6 @@ var (
 			s = strings.ToLower(s)
 			return ok && !strings.Contains(s, t)
 		},
-		"rlike": func(t string, a AttrValue) bool {
-			regex := regexp.MustCompile(t)
-			s, ok := attrAsString(a)
-			return ok && regex.MatchString(s)
-		},
 	}
 )
 
@@ -96,6 +91,18 @@ func ParseQuery(q string) (Query, error) {
 		if opFunc, ok := strOps[op]; ok {
 			match = func(a AttrValue) bool { return opFunc(string(v), a) }
 		}
+	}
+	if op == "rlike" {
+		// Compile once up front so a bad pattern is an error rather than a panic on every attribute.
+		pattern := pieces[2]
+		if s, ok := t.Value.(AttrString); ok {
+			pattern = string(s)
+		}
+		re, err := regexp.Compile(pattern)
+		if err != nil {
+			return nil, fmt.Errorf("invalid rlike pattern %q: %w", pattern, err)
+		}
+		match = func(a AttrValue) bool { s, ok := attrAsString(a); return ok && re.MatchString(s) }
 	}
 	if match == nil {
 		return nil, fmt.Errorf("no operator %q defined on type %T", op, t.Value)
