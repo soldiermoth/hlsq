@@ -8,12 +8,12 @@ import (
 
 var (
 	numOps = map[string]func(float64, AttrValue) bool{
-		">":  func(t float64, a AttrValue) bool { f, ok := attrAsNum(a); return ok && f > t },
-		">=": func(t float64, a AttrValue) bool { f, ok := attrAsNum(a); return ok && f >= t },
-		"<":  func(t float64, a AttrValue) bool { f, ok := attrAsNum(a); return ok && f < t },
-		"<=": func(t float64, a AttrValue) bool { f, ok := attrAsNum(a); return ok && f <= t },
-		"=":  func(t float64, a AttrValue) bool { f, ok := attrAsNum(a); return ok && f == t },
-		"!=": func(t float64, a AttrValue) bool { f, ok := attrAsNum(a); return ok && f != t },
+		">":  numOp(func(f, t float64) bool { return f > t }),
+		">=": numOp(func(f, t float64) bool { return f >= t }),
+		"<":  numOp(func(f, t float64) bool { return f < t }),
+		"<=": numOp(func(f, t float64) bool { return f <= t }),
+		"=":  numOp(func(f, t float64) bool { return f == t }),
+		"!=": numOp(func(f, t float64) bool { return f != t }),
 	}
 	strOps = map[string]func(string, AttrValue) bool{
 		"=":  func(t string, a AttrValue) bool { s, ok := attrAsString(a); return ok && strings.EqualFold(s, t) },
@@ -32,6 +32,15 @@ var (
 		},
 	}
 )
+
+// numOp adapts a float comparison into an operator that first checks the
+// attribute holds a number.
+func numOp(cmp func(f, t float64) bool) func(float64, AttrValue) bool {
+	return func(t float64, a AttrValue) bool {
+		f, ok := attrAsNum(a)
+		return ok && cmp(f, t)
+	}
+}
 
 func attrAsNum(t AttrValue) (float64, bool) {
 	switch n := t.(type) {
@@ -70,26 +79,13 @@ func ParseQuery(q string) (Query, error) {
 		t     = ParseAttr(pieces[0], pieces[2])
 		op    = pieces[1]
 	)
-	switch v := t.Value.(type) {
-	case AttrInt:
+	if n, ok := attrAsNum(t.Value); ok {
 		if opFunc, ok := numOps[op]; ok {
-			match = func(a AttrValue) bool { return opFunc(float64(v), a) }
+			match = func(a AttrValue) bool { return opFunc(n, a) }
 		}
-	case AttrFloat:
-		if opFunc, ok := numOps[op]; ok {
-			match = func(a AttrValue) bool { return opFunc(float64(v), a) }
-		}
-	case AttrBool:
+	} else if str, ok := attrAsString(t.Value); ok {
 		if opFunc, ok := strOps[op]; ok {
-			match = func(a AttrValue) bool { return opFunc(v.String(), a) }
-		}
-	case AttrEnum:
-		if opFunc, ok := strOps[op]; ok {
-			match = func(a AttrValue) bool { return opFunc(string(v), a) }
-		}
-	case AttrString:
-		if opFunc, ok := strOps[op]; ok {
-			match = func(a AttrValue) bool { return opFunc(string(v), a) }
+			match = func(a AttrValue) bool { return opFunc(str, a) }
 		}
 	}
 	if op == "rlike" {
